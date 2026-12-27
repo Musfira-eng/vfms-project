@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Help & Support - VFMS{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Help & Support</h1>
+    <p class="subtitle">Learn how to use VFMS effectively</p>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <div class="dash-left">
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3><i class="fas fa-circle-question" style="color:#3b82f6;"></i> Frequently Asked Questions</h3>
+      </div>
+
+      <div class="faq-item">
+        <strong>How do I create a folder?</strong>
+        <p>Go to My Files → click "New Folder" → enter a name → Create.</p>
+      </div>
+
+      <div class="faq-item">
+        <strong>How do I upload files from my computer?</strong>
+        <p>Open any folder → click "Upload File" → select a file from your PC (PDF, image, text).</p>
+      </div>
+
+      <div class="faq-item">
+        <strong>What are file permissions?</strong>
+        <p>Each file has Read, Write, and Execute permissions. Open a file's Perms button to toggle them.</p>
+      </div>
+
+      <div class="faq-item">
+        <strong>How much storage do I get?</strong>
+        <p>10 MB per user. You can see your usage in the Dashboard's Storage panel.</p>
+      </div>
+
+      <div class="faq-item">
+        <strong>How do I recover a deleted file?</strong>
+        <p>Go to Trash → click Restore next to the file.</p>
+      </div>
+
+      <div class="faq-item">
+        <strong>Can I use VFMS on mobile?</strong>
+        <p>Yes! The interface is fully responsive and works on phones and tablets.</p>
+      </div>
+
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3><i class="fas fa-book" style="color:#10b981;"></i> Operating System Concepts Covered</h3>
+      </div>
+      <ul class="concept-list">
+        <li><strong>File Management:</strong> Create, read, update, delete files</li>
+        <li><strong>Directory Management:</strong> Nested folders with hierarchy</li>
+        <li><strong>File Access Control:</strong> Read / Write / Execute permissions</li>
+        <li><strong>Storage Management:</strong> 10 MB per user with real-time tracking</li>
+        <li><strong>File Retrieval:</strong> Search by name (SQL LIKE)</li>
+        <li><strong>Data Persistence:</strong> SQLite database on server</li>
+        <li><strong>Authentication:</strong> Flask sessions + password hashing</li>
+        <li><strong>Multi-User Isolation:</strong> Each user has private data</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <div class="dash-right">
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3><i class="fas fa-life-ring" style="color:#f59e0b;"></i> Contact Support</h3>
+      </div>
+      <p class="muted" style="margin-bottom:14px;">Need help? Reach out to us:</p>
+
+      <div class="contact-row">
+        <span class="perm-icon green"><i class="fas fa-envelope"></i></span>
+        <div>
+          <strong>Email</strong>
+          <small>support@vfms.edu</small>
+        </div>
+      </div>
+
+      <div class="contact-row">
+        <span class="perm-icon orange"><i class="fas fa-phone"></i></span>
+        <div>
+          <strong>Phone</strong>
+          <small>+92 300 1234567</small>
+        </div>
+      </div>
+
+      <div class="contact-row">
+        <span class="perm-icon purple"><i class="fas fa-comments"></i></span>
+        <div>
+          <strong>Live Chat</strong>
+          <small>Mon–Fri, 9am–5pm</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3><i class="fas fa-info-circle" style="color:#7c3aed;"></i> About VFMS</h3>
+      </div>
+      <p class="muted" style="line-height:1.7;">
+        <strong>VFMS</strong> is a Virtual File Management System developed as an Operating Systems course project.
+        It demonstrates how an OS manages files, directories, permissions, storage, and multi-user data isolation —
+        all in a clean, modern web interface.
+      </p>
+    </div>
+
+    <div class="explore-banner">
+      <i class="fas fa-paper-plane"></i>
+      <span>Organize • Manage • Explore</span>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

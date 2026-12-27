@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}VFMS{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo"><i class="fas fa-folder-tree"></i></div>
+      <div>
+        <h2>VFMS</h2>
+        <span>Virtual File Management System</span>
+      </div>
+    </div>
+
+    <nav>
+      <a href="/dashboard" class="{% if active=='dashboard' %}active{% endif %}">
+        <i class="fas fa-house"></i><span>Dashboard</span>
+      </a>
+      <a href="/files" class="{% if active=='files' %}active{% endif %}">
+        <i class="fas fa-folder"></i><span>My Files</span>
+      </a>
+      <a href="/trash" class="{% if active=='trash' %}active{% endif %}">
+        <i class="fas fa-trash-can"></i><span>Trash</span>
+      </a>
+      <a href="/settings" class="{% if active=='settings' %}active{% endif %}">
+        <i class="fas fa-gear"></i><span>Settings</span>
+      </a>
+      <a href="/help" class="{% if active=='help' %}active{% endif %}">
+        <i class="fas fa-circle-question"></i><span>Help & Support</span>
+      </a>
+      <a href="#" onclick="doLogout(event)" class="logout-link">
+        <i class="fas fa-right-from-bracket"></i><span>Logout</span>
+      </a>
+    </nav>
+
+    <div class="side-ready">
+      <div class="ready-icon"><i class="fas fa-rocket"></i></div>
+      <p>Your Virtual Drive<br>is ready to use!</p>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="main-wrapper">
+
+    <header class="topbar">
+      <div class="search-box">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="text" id="searchInput" placeholder="Search files and folders...">
+      </div>
+
+      <div class="topbar-right">
+        <div class="clock-box" title="System Time">
+          <i class="fas fa-clock"></i>
+          <span id="liveClock">--:--</span>
+        </div>
+
+        <button class="icon-circle" id="themeToggle" title="Toggle Dark Mode" onclick="toggleTheme()">
+          <i class="fas fa-moon" id="themeIcon"></i>
+        </button>
+
+        <button class="icon-circle" title="Notifications" onclick="toggleNotifications()">
+          <i class="fas fa-bell"></i>
+          <span class="badge-dot"></span>
+        </button>
+
+        <div class="user-pill" id="userPill">
+          <div class="avatar" id="userAvatar">U</div>
+          <span id="userName">User</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Notifications Panel -->
+    <div class="notif-panel" id="notifPanel">
+      <div class="notif-head">
+        <h4><i class="fas fa-bell"></i> Notifications</h4>
+        <button class="close-notif" onclick="toggleNotifications()">✕</button>
+      </div>
+      <div class="notif-list" id="notifList">
+        <p class="muted" style="padding:16px;text-align:center;">No notifications yet.</p>
+      </div>
+    </div>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<!-- Toast (Colored) -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ API HELPER ============
+async function api(url, opts={}) {
+  try {
+    const res = await fetch(url, opts);
+    if (res.status === 401) {
+      window.location.href = '/login';
+      return null;
+    }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({error: 'Request failed'}));
+      throw new Error(err.error || 'Request failed');
+    }
+    return await res.json();
+  } catch (e) {
+    showToast('⚠️ ' + e.message);
+    throw e;
+  }
+}
+
+// ============ COLORED TOAST ============
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+
+  // Type detect karo message se
+  let type = 'info';
+  if (msg.includes('✅') || msg.toLowerCase().includes('success') || msg.toLowerCase().includes('saved') || msg.toLowerCase().includes('created') || msg.toLowerCase().includes('updated')) {
+    type = 'success';
+  } else if (msg.includes('⛔') || msg.includes('⚠️') || msg.toLowerCase().includes('denied') || msg.toLowerCase().includes('error') || msg.toLowerCase().includes('full') || msg.toLowerCase().includes('required')) {
+    type = 'error';
+  } else if (msg.includes('🗑️') || msg.includes('⏳')) {
+    type = 'warning';
+  }
+
+  t.className = 'toast show toast-' + type;
+  t.textContent = msg;
+  setTimeout(() => t.classList.remove('show'), 2800);
+
+  addNotification(msg, type);
+}
+
+// ============ ADD TO NOTIFICATIONS PANEL ============
+function addNotification(msg, type='info') {
+  const list = document.getElementById('notifList');
+  if (!list) return;
+
+  const placeholder = list.querySelector('.muted');
+  if (placeholder) placeholder.remove();
+
+  const icons = {
+    success: 'fa-circle-check',
+    info: 'fa-circle-info',
+    warning: 'fa-triangle-exclamation',
+    error: 'fa-circle-xmark'
+  };
+
+  const cleanMsg = msg.replace(/^[✅⚠️⛔🗑️♻️⏳📁📄]\s*/, '');
+
+  const item = document.createElement('div');
+  item.className = 'notif-item notif-' + type;
+  item.innerHTML = `
+    <i class="fas ${icons[type] || icons.info}"></i>
+    <span>${cleanMsg}</span>
+    <small>just now</small>
+  `;
+  list.prepend(item);
+
+  while (list.children.length > 12) list.removeChild(list.lastChild);
+}
+
+function toggleNotifications() {
+  const panel = document.getElementById('notifPanel');
+  if (panel) panel.classList.toggle('show');
+}
+
+// ============ FORMAT HELPERS ============
+function formatSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+  return (b / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function timeAgo(iso) {
+  try {
+    const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff/60) + ' min ago';
+    if (diff < 86400) return Math.floor(diff/3600) + ' hours ago';
+    return new Date(iso).toLocaleDateString();
+  } catch (e) { return '-'; }
+}
+
+// ============ STORAGE ============
+async function refreshStorage() {
+  try {
+    const s = await api('/api/stats');
+    if (!s) return;
+    const pct = Math.min(100, (s.used / s.max) * 100);
+    const fill = document.getElementById('storageFill');
+    const txt = document.getElementById('storageText');
+    const pctEl = document.getElementById('storagePct');
+    if (fill) fill.style.width = pct + '%';
+    if (txt) txt.textContent = formatSize(s.used) + ' / ' + formatSize(s.max);
+    if (pctEl) pctEl.textContent = pct.toFixed(0) + '%';
+  } catch (e) {}
+}
+
+// ============ LIVE CLOCK ============
+function updateClock() {
+  const el = document.getElementById('liveClock');
+  if (!el) return;
+  el.textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ============ USER INFO ============
+async function loadUserInfo() {
+  try {
+    const res = await fetch('/auth/me');
+    if (res.ok) {
+      const user = await res.json();
+      const name = user.full_name || user.username || 'User';
+      const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('userName').textContent = name.split(' ')[0];
+      document.getElementById('userAvatar').textContent = initials;
+    }
+  } catch (e) {}
+}
+
+// ============ LOGOUT ============
+async function doLogout(e) {
+  if (e) e.preventDefault();
+  if (!confirm('Are you sure you want to logout?')) return;
+  await fetch('/auth/logout', { method: 'POST' });
+  window.location.href = '/';
+}
+
+// ============ DARK MODE ============
+function toggleTheme() {
+  const body = document.body;
+  body.classList.toggle('dark-mode');
+  const isDark = body.classList.contains('dark-mode');
+  localStorage.setItem('vfms_theme', isDark ? 'dark' : 'light');
+
+  const icon = document.getElementById('themeIcon');
+  if (icon) icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+}
+
+function loadTheme() {
+  const saved = localStorage.getItem('vfms_theme');
+  if (saved === 'dark') {
+    document.body.classList.add('dark-mode');
+    const icon = document.getElementById('themeIcon');
+    if (icon) icon.className = 'fas fa-sun';
+  }
+}
+
+// ============ INIT ============
+document.addEventListener('DOMContentLoaded', () => {
+  loadTheme();
+  loadUserInfo();
+  refreshStorage();
+
+  const s = document.getElementById('searchInput');
+  if (s) {
+    s.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        const q = s.value.trim();
+        if (!q) return;
+        window.location.href = '/files?search=' + encodeURIComponent(q);
+      }
+    });
+  }
+
+  // Close notif panel on outside click
+  document.addEventListener('click', (e) => {
+    const panel = document.getElementById('notifPanel');
+    const bell = e.target.closest('.icon-circle');
+    if (panel && panel.classList.contains('show') && !panel.contains(e.target) && !bell) {
+      panel.classList.remove('show');
+    }
+  });
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

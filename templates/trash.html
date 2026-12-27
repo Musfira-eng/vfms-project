@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Trash - VFMS{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Trash</h1>
+    <p class="subtitle">Deleted items are kept until permanently removed.</p>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="loadTrash()"><i class="fas fa-rotate-right"></i> Refresh</button>
+    <button class="btn danger" onclick="emptyTrash()"><i class="fas fa-trash"></i> Empty Trash</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="table-wrap">
+    <table class="file-table trash-table">
+      <thead>
+        <tr>
+          <th style="width:40px;"><input type="checkbox" id="selectAll" onchange="toggleAll(this)"></th>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Size</th>
+          <th>Deleted On</th>
+          <th style="text-align:right;">Action</th>
+        </tr>
+      </thead>
+      <tbody id="trashTable">
+        <tr><td colspan="6" class="empty-row">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let trashIds = [];
+
+async function loadTrash() {
+  const items = await api('/api/trash');
+  trashIds = items.map(i => i.id);
+  const tbody = document.getElementById('trashTable');
+
+  if (!items.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Trash is empty. Deleted files will appear here.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = items.map(i => {
+    const ext = (i.name.split('.').pop() || 'txt').toUpperCase();
+    const isFolder = i.type === 'folder';
+    return `
+      <tr>
+        <td><input type="checkbox" class="trash-check" value="${i.id}"></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <i class="fas ${isFolder ? 'fa-folder' : 'fa-file-lines'}" style="color:${isFolder ? '#f59e0b' : '#3b82f6'};font-size:18px;"></i>
+            <strong>${i.name}</strong>
+          </div>
+        </td>
+        <td><span class="badge ${isFolder ? 'blue' : 'purple'}">${isFolder ? 'Folder' : ext + ' File'}</span></td>
+        <td>${isFolder ? '—' : formatSize(i.size || 0)}</td>
+        <td>${timeAgo(i.modified_at || i.created_at)}</td>
+        <td style="text-align:right;">
+          <button class="btn btn-icon" onclick="restoreItem(${i.id})" title="Restore">
+            <i class="fas fa-rotate-left"></i>
+          </button>
+          <button class="btn btn-icon" onclick="permDelete(${i.id})" title="Delete Permanently" style="color:#ef4444;">
+            <i class="fas fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function toggleAll(el) {
+  document.querySelectorAll('.trash-check').forEach(c => c.checked = el.checked);
+}
+
+async function restoreItem(id) {
+  await api('/api/trash/' + id + '/restore', { method: 'POST' });
+  showToast('♻️ Item restored');
+  loadTrash();
+  refreshStorage();
+}
+
+async function permDelete(id) {
+  if (!confirm('Delete permanently? This cannot be undone.')) return;
+  await api('/api/trash/' + id, { method: 'DELETE' });
+  showToast('🗑️ Deleted permanently');
+  loadTrash();
+  refreshStorage();
+}
+
+async function emptyTrash() {
+  if (!confirm('Empty entire Trash? This cannot be undone.')) return;
+  await api('/api/trash/empty', { method: 'DELETE' });
+  showToast('🗑️ Trash emptied');
+  loadTrash();
+  refreshStorage();
+}
+
+loadTrash();
+</script>
+{% endblock %}

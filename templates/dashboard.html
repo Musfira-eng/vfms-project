@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - VFMS{% endblock %}
+{% block content %}
+
+<!-- Welcome Row -->
+<div class="welcome-row">
+  <div class="welcome-left">
+    <div class="wave">👋</div>
+    <div>
+      <h1>Welcome Back, <span id="welcomeName">Student</span>!</h1>
+      <p class="subtitle">Manage your files and folders efficiently.</p>
+    </div>
+  </div>
+  <a href="/files" class="btn-new">
+    <i class="fas fa-plus"></i> New <i class="fas fa-chevron-down" style="font-size:10px;margin-left:4px;"></i>
+  </a>
+</div>
+
+<!-- 4 Stat Cards -->
+<div class="stats-4">
+  <div class="stat-mod blue" onclick="location.href='/files'">
+    <div class="stat-mod-icon"><i class="fas fa-folder"></i></div>
+    <div class="stat-mod-text"><h2 id="totalFolders">0</h2><p>Folders</p></div>
+  </div>
+  <div class="stat-mod purple" onclick="location.href='/files'">
+    <div class="stat-mod-icon"><i class="fas fa-file-lines"></i></div>
+    <div class="stat-mod-text"><h2 id="totalFiles">0</h2><p>Files</p></div>
+  </div>
+  <div class="stat-mod green ring-card">
+    <div class="stat-mod-icon"><i class="fas fa-database"></i></div>
+    <div class="stat-mod-text"><h2 id="storageUsed">0 B</h2><p>Used Storage</p></div>
+    <div class="ring">
+      <svg viewBox="0 0 36 36">
+        <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+        <path class="ring-fill" id="ringFill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+      </svg>
+      <span id="ringPct">0%</span>
+    </div>
+  </div>
+  <div class="stat-mod orange">
+    <div class="stat-mod-icon"><i class="fas fa-hard-drive"></i></div>
+    <div class="stat-mod-text"><h2 id="freeSpace">0 B</h2><p>Free Space</p></div>
+  </div>
+</div>
+
+<!-- Dashboard Grid -->
+<div class="dash-grid">
+  <div class="dash-left">
+
+    <!-- Quick Access -->
+    <div class="panel">
+      <div class="panel-head">
+        <h3><i class="fas fa-folder-open" style="color:#f59e0b;"></i> Quick Access</h3>
+        <a href="/files" class="view-all">View All <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="quick-grid">
+        <div class="quick-card blue" onclick="openQuickAccess('documents')">
+          <div class="quick-icon">📁</div>
+          <strong>My Documents</strong>
+          <small id="qa-docs">Open</small>
+        </div>
+        <div class="quick-card purple" onclick="openQuickAccess('pictures')">
+          <div class="quick-icon">🖼️</div>
+          <strong>Pictures</strong>
+          <small id="qa-pics">Open</small>
+        </div>
+        <div class="quick-card green" onclick="openQuickAccess('university')">
+          <div class="quick-icon">🎓</div>
+          <strong>University</strong>
+          <small id="qa-uni">Open</small>
+        </div>
+        <div class="quick-card orange" onclick="openQuickAccess('important')">
+          <div class="quick-icon">⭐</div>
+          <strong>Important</strong>
+          <small id="qa-imp">Open</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Files -->
+    <div class="panel">
+      <div class="panel-head">
+        <h3><i class="fas fa-clock-rotate-left" style="color:#3b82f6;"></i> Recent Files</h3>
+        <a href="/files" class="view-all">View All <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="table-wrap">
+        <table class="file-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Size</th>
+              <th>Modified</th>
+              <th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="recentTable">
+            <tr><td colspan="5" class="empty-row">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="dash-right">
+
+    <!-- Storage Usage -->
+    <div class="panel">
+      <div class="panel-head">
+        <h3><i class="fas fa-chart-pie" style="color:#4f46e5;"></i> Storage Usage</h3>
+      </div>
+      <div class="storage-chart">
+        <div class="donut">
+          <svg viewBox="0 0 36 36">
+            <path class="donut-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+            <path class="donut-fill" id="donutFill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+          </svg>
+          <div class="donut-center"><span id="donutPct">0%</span></div>
+        </div>
+        <div class="storage-legend">
+          <div class="legend-row"><span class="dot blue"></span> Used <strong id="legendUsed">0 B</strong></div>
+          <div class="legend-row"><span class="dot gray"></span> Free <strong id="legendFree">10 MB</strong></div>
+        </div>
+      </div>
+      <div class="free-banner">
+        <i class="fas fa-bolt"></i>
+        <span>You have <strong id="freeBannerText">10 MB</strong> of free space remaining!</span>
+      </div>
+    </div>
+
+    <!-- Permissions -->
+    <div class="panel">
+      <div class="panel-head">
+        <h3><i class="fas fa-shield-halved" style="color:#10b981;"></i> Default Permissions</h3>
+      </div>
+      <div class="perm-row">
+        <span class="perm-icon green"><i class="fas fa-eye"></i></span> Read Access
+        <span class="switch on" id="permRead" onclick="togglePerm('permRead','read')"></span>
+      </div>
+      <div class="perm-row">
+        <span class="perm-icon orange"><i class="fas fa-pen"></i></span> Write Access
+        <span class="switch on" id="permWrite" onclick="togglePerm('permWrite','write')"></span>
+      </div>
+      <div class="perm-row">
+        <span class="perm-icon purple"><i class="fas fa-play"></i></span> Execute Access
+        <span class="switch" id="permExec" onclick="togglePerm('permExec','exec')"></span>
+      </div>
+    </div>
+
+    <div class="explore-banner">
+      <i class="fas fa-paper-plane"></i>
+      <span>Organize • Manage • Explore</span>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ============ WELCOME NAME ============
+async function loadWelcomeName() {
+  try {
+    const res = await fetch('/auth/me');
+    if (res.ok) {
+      const user = await res.json();
+      const name = user.full_name || user.username || 'Student';
+      document.getElementById('welcomeName').textContent = name.split(' ')[0];
+    }
+  } catch (e) {}
+}
+
+// ============ PERMISSIONS ============
+function loadPerms() {
+  const saved = JSON.parse(localStorage.getItem('vfms_perms') || '{}');
+  document.getElementById('permRead').classList.toggle('on', saved.read !== false);
+  document.getElementById('permWrite').classList.toggle('on', saved.write !== false);
+  document.getElementById('permExec').classList.toggle('on', saved.exec === true);
+}
+
+function togglePerm(elId, key) {
+  const el = document.getElementById(elId);
+  el.classList.toggle('on');
+  const saved = JSON.parse(localStorage.getItem('vfms_perms') || '{}');
+  saved[key] = el.classList.contains('on');
+  localStorage.setItem('vfms_perms', JSON.stringify(saved));
+  showToast('✅ ' + key.charAt(0).toUpperCase() + key.slice(1) + ' permission ' + (saved[key] ? 'ON' : 'OFF'));
+}
+
+// ============ QUICK ACCESS ============
+async function openQuickAccess(type) {
+  const items = await api('/api/items');
+  const keywords = {
+    documents: ['doc','document'],
+    pictures: ['pic','image','photo'],
+    university: ['uni','university','study'],
+    important: ['imp','important']
+  };
+  const found = items.find(i => i.type === 'folder' && keywords[type].some(k => i.name.toLowerCase().includes(k)));
+
+  if (found) window.location.href = '/files?folder=' + found.id;
+  else {
+    showToast('📁 Folder not found — create it in My Files');
+    window.location.href = '/files';
+  }
+}
+
+// ============ DASHBOARD STATS ============
+async function loadDashboard() {
+  const s = await api('/api/stats');
+  const pct = Math.min(100, (s.used / s.max) * 100);
+
+  document.getElementById('totalFiles').textContent = s.files;
+  document.getElementById('totalFolders').textContent = s.folders;
+  document.getElementById('storageUsed').textContent = formatSize(s.used);
+  document.getElementById('freeSpace').textContent = formatSize(s.max - s.used);
+
+  document.getElementById('ringPct').textContent = pct.toFixed(0) + '%';
+  document.getElementById('ringFill').setAttribute('stroke-dasharray', pct + ', 100');
+  document.getElementById('donutPct').textContent = pct.toFixed(0) + '%';
+  document.getElementById('donutFill').setAttribute('stroke-dasharray', pct + ', 100');
+
+  document.getElementById('legendUsed').textContent = formatSize(s.used);
+  document.getElementById('legendFree').textContent = formatSize(s.max - s.used);
+  document.getElementById('freeBannerText').textContent = formatSize(s.max - s.used);
+
+  const items = await api('/api/items');
+  const files = items.filter(i => i.type === 'file').slice(0, 6);
+  const tbody = document.getElementById('recentTable');
+
+  if (!files.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-row">No files yet. <a href="/files">Create your first file →</a></td></tr>';
+  } else {
+    tbody.innerHTML = files.map(f => {
+      const ext = (f.name.split('.').pop() || 'txt').toLowerCase();
+      const badge = ['pdf'].includes(ext) ? 'red' : ['png','jpg','jpeg','gif'].includes(ext) ? 'purple' : 'blue';
+      return `
+        <tr>
+          <td><i class="fas fa-file-lines" style="color:#3b82f6;margin-right:8px;"></i><strong>${f.name}</strong></td>
+          <td><span class="badge ${badge}">${ext.toUpperCase()} File</span></td>
+          <td>${formatSize(f.size)}</td>
+          <td>${timeAgo(f.modified_at || f.created_at)}</td>
+          <td style="text-align:right;">
+            <button class="btn btn-icon" onclick="openRecent(${f.id})" title="Open"><i class="fas fa-eye"></i></button>
+            <button class="btn btn-icon" onclick="viewDetails(${f.id})" title="Details"><i class="fas fa-circle-info"></i></button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  const folders = items.filter(i => i.type === 'folder');
+  const countFolder = (keys) => {
+    const f = folders.find(x => keys.some(k => x.name.toLowerCase().includes(k)));
+    return f ? 'Open folder' : 'Not created';
+  };
+  document.getElementById('qa-docs').textContent = countFolder(['doc','document']);
+  document.getElementById('qa-pics').textContent = countFolder(['pic','image','photo']);
+  document.getElementById('qa-uni').textContent = countFolder(['uni','university','study']);
+  document.getElementById('qa-imp').textContent = countFolder(['imp','important']);
+}
+
+function openRecent(id) { window.location.href = '/files?open=' + id; }
+
+async function viewDetails(id) {
+  try {
+    const item = await api('/api/items/' + id);
+    const ext = (item.name.split('.').pop() || 'txt').toUpperCase();
+    alert('File Details\n\n' +
+      'Name: ' + item.name + '\n' +
+      'Type: ' + ext + ' File\n' +
+      'Size: ' + formatSize(item.size || 0) + '\n' +
+      'Created: ' + new Date(item.created_at).toLocaleString() + '\n' +
+      'Modified: ' + new Date(item.modified_at || item.created_at).toLocaleString());
+  } catch (e) {}
+}
+
+loadWelcomeName();
+loadPerms();
+loadDashboard();
+</script>
+{% endblock %}

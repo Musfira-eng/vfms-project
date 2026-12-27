@@ -1,0 +1,637 @@
+{% extends "base.html" %}
+{% block title %}My Files - VFMS{% endblock %}
+{% block content %}
+
+<!-- ============================================================
+     VIEW 1: FILE LIST
+     ============================================================ -->
+<div id="filesListView">
+
+  <div class="page-head">
+    <div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-icon" id="backBtn" onclick="goUp()" title="Go Back">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <h1>My Files</h1>
+      </div>
+      <div id="breadcrumb" class="breadcrumb" style="margin-top:10px;"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="openFolderModal()">
+        <i class="fas fa-folder-plus"></i> New Folder
+      </button>
+      <button class="btn" onclick="triggerUpload()">
+        <i class="fas fa-upload"></i> Upload File
+      </button>
+      <button class="btn primary" onclick="openFileModal()">
+        <i class="fas fa-file-circle-plus"></i> New File
+      </button>
+      <input type="file" id="uploadInput" style="display:none;" onchange="handleUpload(event)">
+    </div>
+  </div>
+
+  <div class="file-toolbar">
+    <div class="toolbar-left">
+      <button class="tool-btn active" id="gridViewBtn" onclick="setView('grid')">
+        <i class="fas fa-table-cells-large"></i> Grid
+      </button>
+      <button class="tool-btn" id="listViewBtn" onclick="setView('list')">
+        <i class="fas fa-list"></i> List
+      </button>
+    </div>
+    <div class="toolbar-right">
+      <select id="sortSelect" class="sort-select" onchange="changeSort(this.value)">
+        <option value="name-asc">Name (A → Z)</option>
+        <option value="name-desc">Name (Z → A)</option>
+        <option value="date-desc">Newest First</option>
+        <option value="date-asc">Oldest First</option>
+        <option value="size-desc">Largest First</option>
+        <option value="size-asc">Smallest First</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="fileList" class="file-grid"></div>
+</div>
+
+<!-- ============================================================
+     VIEW 2: EDIT FILE (full page)
+     ============================================================ -->
+<div id="editFileView" style="display:none;">
+  <div class="edit-page">
+    <h2><i class="fas fa-pen" style="color:#3b82f6;"></i> Edit File</h2>
+
+    <div class="edit-field">
+      <label>File Name</label>
+      <input type="text" id="editFileName" placeholder="e.g. notes.txt">
+    </div>
+
+    <label style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">Content</label>
+    <div class="edit-toolbar">
+      <button onclick="wrapText('**','**')" title="Bold"><b>B</b></button>
+      <button onclick="wrapText('_','_')" title="Italic"><i>I</i></button>
+      <button onclick="wrapText('# ','')" title="Heading">H1</button>
+      <button onclick="wrapText('- ','')" title="List">• List</button>
+    </div>
+    <textarea id="editFileContent" class="edit-textarea" placeholder="Write content..."></textarea>
+
+    <div class="edit-meta">
+      <span id="editFileSize">Size: 0 B</span>
+      <span id="editFileMeta">Last Modified: —</span>
+    </div>
+
+    <div class="edit-actions">
+      <button class="btn" onclick="cancelEdit()">Cancel</button>
+      <button class="btn primary" onclick="saveEditFile()">
+        <i class="fas fa-save"></i> Save Changes
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modals -->
+<div id="fileModal" class="modal-overlay">
+  <div class="modal">
+    <h3 id="fileModalTitle">New File</h3>
+    <input type="text" id="fileNameInput" placeholder="File name (e.g. notes.txt)">
+    <textarea id="fileContentInput" rows="8" placeholder="Write content..."></textarea>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('fileModal')">Cancel</button>
+      <button class="btn primary" onclick="saveFile()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="previewModal" class="modal-overlay">
+  <div class="modal" style="max-width:800px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 id="previewTitle">Preview</h3>
+      <button class="btn btn-icon" onclick="closeModal('previewModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="previewContent" style="min-height:200px;max-height:70vh;overflow:auto;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;"></div>
+    <div class="modal-actions" style="justify-content:space-between;">
+      <a id="downloadLink" class="btn" download><i class="fas fa-download"></i> Download</a>
+      <button class="btn primary" onclick="closeModal('previewModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- File Details Modal -->
+<div id="detailsModal" class="modal-overlay">
+  <div class="modal details-modal">
+    <div class="details-head">
+      <div class="icon-box blue" style="width:44px;height:44px;margin:0;">
+        <i class="fas fa-file-lines"></i>
+      </div>
+      <div>
+        <strong id="detailsName">File Name</strong><br>
+        <small id="detailsType">Text File</small>
+      </div>
+    </div>
+    <div class="details-row"><span class="label">Size</span><span class="value" id="detailsSize">—</span></div>
+    <div class="details-row"><span class="label">Created</span><span class="value" id="detailsCreated">—</span></div>
+    <div class="details-row"><span class="label">Modified</span><span class="value" id="detailsModified">—</span></div>
+    <div class="details-row"><span class="label">Parent Folder</span><span class="value" id="detailsParent">Home</span></div>
+    <div class="details-row">
+      <span class="label">Permissions</span>
+      <span class="perm-badges" id="detailsPerms"></span>
+    </div>
+    <div class="modal-actions" style="margin-top:16px;">
+      <button class="btn" onclick="closeModal('detailsModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Permissions Modal -->
+<div id="permModal" class="modal-overlay">
+  <div class="modal" style="max-width:440px;">
+    <h3>File Permissions</h3>
+    <p class="muted" id="permFileName" style="margin-bottom:10px;"></p>
+
+    <div class="perm-row">
+      <div class="perm-info">
+        <span class="perm-icon green"><i class="fas fa-eye"></i></span>
+        <div><strong>Read Access</strong><small>Allow users to view this file</small></div>
+      </div>
+      <span class="switch" id="permReadSwitch" onclick="toggleFilePerm('read')"></span>
+    </div>
+    <div class="perm-row">
+      <div class="perm-info">
+        <span class="perm-icon orange"><i class="fas fa-pen"></i></span>
+        <div><strong>Write Access</strong><small>Allow users to edit this file</small></div>
+      </div>
+      <span class="switch" id="permWriteSwitch" onclick="toggleFilePerm('write')"></span>
+    </div>
+    <div class="perm-row">
+      <div class="perm-info">
+        <span class="perm-icon purple"><i class="fas fa-play"></i></span>
+        <div><strong>Execute Access</strong><small>Allow execution (simulated)</small></div>
+      </div>
+      <span class="switch" id="permExecSwitch" onclick="toggleFilePerm('exec')"></span>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('permModal')">Cancel</button>
+      <button class="btn primary" onclick="saveFilePermissions()">Update Permissions</button>
+    </div>
+  </div>
+</div>
+
+<!-- Folder Modal -->
+<div id="folderModal" class="modal-overlay">
+  <div class="modal">
+    <h3>New Folder</h3>
+    <input type="text" id="folderNameInput" placeholder="Folder name">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('folderModal')">Cancel</button>
+      <button class="btn primary" onclick="saveFolder()">Create</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentParent = null;
+let editingId = null;
+let currentSearch = null;
+let permItemId = null;
+let permState = { r: true, w: true, x: false };
+
+let viewMode = localStorage.getItem('vfms_view') || 'grid';
+let sortBy = localStorage.getItem('vfms_sort') || 'name-asc';
+
+const TEXT_EXTS = ['txt','md','csv','json','xml','py','js','html','css','log'];
+
+function parsePerms(p) {
+  const s = (p || 'rwx');
+  return { r: s.includes('r'), w: s.includes('w'), x: s.includes('x') };
+}
+function permsToString(st) {
+  return (st.r ? 'r' : '-') + (st.w ? 'w' : '-') + (st.x ? 'x' : '-');
+}
+
+function setView(mode) {
+  viewMode = mode;
+  localStorage.setItem('vfms_view', mode);
+  document.getElementById('gridViewBtn').classList.toggle('active', mode === 'grid');
+  document.getElementById('listViewBtn').classList.toggle('active', mode === 'list');
+  const box = document.getElementById('fileList');
+  box.classList.toggle('list-view', mode === 'list');
+  loadFiles();
+}
+
+function changeSort(val) {
+  sortBy = val;
+  localStorage.setItem('vfms_sort', val);
+  loadFiles();
+}
+
+function sortItems(items) {
+  const sorted = [...items];
+  const [key, dir] = sortBy.split('-');
+  sorted.sort((a, b) => {
+    if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+    let va, vb;
+    if (key === 'name') { va = a.name.toLowerCase(); vb = b.name.toLowerCase(); }
+    else if (key === 'date') { va = new Date(a.modified_at || a.created_at).getTime(); vb = new Date(b.modified_at || b.created_at).getTime(); }
+    else if (key === 'size') { va = a.size || 0; vb = b.size || 0; }
+    if (va < vb) return dir === 'asc' ? -1 : 1;
+    if (va > vb) return dir === 'asc' ? 1 : -1;
+    return 0;
+  });
+  return sorted;
+}
+
+async function loadFiles() {
+  const urlParams = new URLSearchParams(location.search);
+  const folderParam = urlParams.get('folder');
+  if (folderParam && !currentParent) {
+    currentParent = parseInt(folderParam);
+    window.history.replaceState({}, '', '/files');
+  }
+  const q = urlParams.get('search');
+  currentSearch = q;
+
+  let items;
+  if (q) items = await api('/api/search?q=' + encodeURIComponent(q));
+  else items = await api('/api/items?parent=' + (currentParent ?? 'null'));
+
+  items = sortItems(items);
+  const box = document.getElementById('fileList');
+  box.classList.toggle('list-view', viewMode === 'list');
+
+  if (!items.length) {
+    box.innerHTML = `
+      <div class="empty-folder">
+        <i class="fas fa-folder-open"></i>
+        <h3>This folder is empty</h3>
+        <p>Create a file, folder, or upload from your PC</p>
+      </div>
+    `;
+  } else {
+    box.innerHTML = items.map(i => renderItem(i)).join('');
+  }
+
+  renderBreadcrumb();
+
+  const openParam = urlParams.get('open');
+  if (openParam) {
+    window.history.replaceState({}, '', '/files');
+    openFile(parseInt(openParam));
+  }
+}
+
+// 3D glossy icons
+function render3DFolderIcon() {
+  return `
+    <div class="icon3d icon3d-folder">
+      <svg viewBox="0 0 80 72" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="folderBack" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffd54f"/><stop offset="100%" stop-color="#f9a825"/>
+          </linearGradient>
+          <linearGradient id="folderFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe082"/><stop offset="100%" stop-color="#ffb300"/>
+          </linearGradient>
+        </defs>
+        <path d="M4 14 Q4 10 8 10 L26 10 L32 14 L36 14 L40 18 L4 18 Z" fill="url(#folderBack)"/>
+        <path d="M4 18 L72 18 Q76 18 76 22 L74 62 Q74 68 68 68 L8 68 Q2 68 2 62 L4 22 Q4 18 8 18 Z" fill="url(#folderFront)"/>
+        <path d="M8 22 L68 22 L66 32 L6 32 Z" fill="rgba(255,255,255,0.35)"/>
+      </svg>
+    </div>
+  `;
+}
+
+function render3DFileIcon() {
+  return `
+    <div class="icon3d icon3d-file">
+      <svg viewBox="0 0 72 80" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="fileBody" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e3f2fd"/><stop offset="100%" stop-color="#bbdefb"/>
+          </linearGradient>
+          <linearGradient id="fileFold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#90caf9"/><stop offset="100%" stop-color="#42a5f5"/>
+          </linearGradient>
+        </defs>
+        <path d="M8 4 L48 4 L64 20 L64 76 L8 76 Z" fill="url(#fileBody)"/>
+        <path d="M48 4 L64 20 L48 20 Z" fill="url(#fileFold)"/>
+        <rect x="16" y="30" width="32" height="3" rx="1.5" fill="#1976d2" opacity="0.5"/>
+        <rect x="16" y="40" width="40" height="3" rx="1.5" fill="#1976d2" opacity="0.5"/>
+        <rect x="16" y="50" width="30" height="3" rx="1.5" fill="#1976d2" opacity="0.5"/>
+        <rect x="16" y="60" width="24" height="3" rx="1.5" fill="#1976d2" opacity="0.5"/>
+      </svg>
+    </div>
+  `;
+}
+
+function renderItem(i) {
+  const isFolder = i.type === 'folder';
+  const sizeText = isFolder ? 'Folder' : formatSize(i.size);
+  const dateText = timeAgo(i.modified_at || i.created_at);
+  const iconHTML = isFolder ? render3DFolderIcon() : render3DFileIcon();
+
+  if (viewMode === 'list') {
+    return `
+      <div class="file-card list-row ${isFolder ? 'is-folder' : 'is-file'}">
+        <div class="list-icon">${iconHTML}</div>
+        <div class="list-name">
+          <strong>${i.name}</strong>
+          <small>${sizeText}</small>
+        </div>
+        <div class="list-meta">${dateText}</div>
+        <div class="file-actions">
+          ${isFolder
+            ? `<button onclick="openFolder(${i.id})"><i class="fas fa-folder-open"></i> Open</button>`
+            : `<button onclick="openFile(${i.id})"><i class="fas fa-eye"></i> Open</button>`}
+          ${!isFolder ? `<button onclick="openPerms(${i.id}, '${i.name}', '${i.permissions || 'rwx'}')"><i class="fas fa-shield-halved"></i> Perms</button>` : ''}
+          ${!isFolder ? `<button onclick="showDetails(${i.id})"><i class="fas fa-circle-info"></i> Details</button>` : ''}
+          <button onclick="editFile(${i.id})"><i class="fas fa-pen"></i> Edit</button>
+          <button onclick="renameItem(${i.id})"><i class="fas fa-pencil"></i> Rename</button>
+          <button onclick="deleteItem(${i.id})"><i class="fas fa-trash"></i> Delete</button>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="file-card ${isFolder ? 'is-folder' : 'is-file'}">
+      <div class="file-icon-big">${iconHTML}</div>
+      <div class="file-info">
+        <strong>${i.name}</strong>
+        <small>${sizeText}</small>
+      </div>
+      <div class="file-actions">
+        ${isFolder
+          ? `<button onclick="openFolder(${i.id})"><i class="fas fa-folder-open"></i> Open</button>`
+          : `<button onclick="openFile(${i.id})"><i class="fas fa-eye"></i> Open</button>`}
+        ${!isFolder ? `<button onclick="openPerms(${i.id}, '${i.name}', '${i.permissions || 'rwx'}')"><i class="fas fa-shield-halved"></i> Perms</button>` : ''}
+        ${!isFolder ? `<button onclick="showDetails(${i.id})"><i class="fas fa-circle-info"></i> Details</button>` : ''}
+        <button onclick="editFile(${i.id})"><i class="fas fa-pen"></i> Edit</button>
+        <button onclick="renameItem(${i.id})"><i class="fas fa-pencil"></i> Rename</button>
+        <button onclick="deleteItem(${i.id})"><i class="fas fa-trash"></i> Delete</button>
+      </div>
+    </div>
+  `;
+}
+
+async function openFolder(id) {
+  currentParent = id;
+  if (currentSearch) { window.history.replaceState({}, '', '/files'); currentSearch = null; }
+  loadFiles();
+}
+
+function goRoot() {
+  currentParent = null;
+  if (currentSearch) { window.history.replaceState({}, '', '/files'); currentSearch = null; }
+  loadFiles();
+}
+
+async function goUp() {
+  if (!currentParent) return;
+  try {
+    const item = await api('/api/items/' + currentParent);
+    currentParent = item.parent_id || null;
+    loadFiles();
+  } catch (e) { goRoot(); }
+}
+
+async function renderBreadcrumb() {
+  const bc = document.getElementById('breadcrumb');
+  const backBtn = document.getElementById('backBtn');
+  if (currentParent) backBtn.style.display = 'inline-flex';
+  else backBtn.style.display = 'none';
+  if (currentSearch) { bc.innerHTML = '<i class="fas fa-magnifying-glass"></i> Search: <strong>' + currentSearch + '</strong>'; return; }
+  if (!currentParent) { bc.innerHTML = '<a onclick="goRoot()"><i class="fas fa-house"></i> Home</a>'; return; }
+  let path = []; let id = currentParent;
+  for (let i = 0; i < 20 && id; i++) {
+    try { const item = await api('/api/items/' + id); path.unshift(item); id = item.parent_id; } catch (e) { break; }
+  }
+  let html = '<a onclick="goRoot()"><i class="fas fa-house"></i> Home</a>';
+  path.forEach((f, idx) => {
+    html += ' <i class="fas fa-chevron-right" style="font-size:10px;margin:0 6px;color:#94a3b8;"></i> ';
+    if (idx === path.length - 1) html += '<strong>' + f.name + '</strong>';
+    else html += '<a onclick="openFolder(' + f.id + ')">' + f.name + '</a>';
+  });
+  bc.innerHTML = html;
+}
+
+async function openFile(id) {
+  const item = await api('/api/items/' + id);
+  const perms = parsePerms(item.permissions);
+  if (!perms.r) { showToast('⛔ Read permission denied'); return; }
+  const ext = (item.name.split('.').pop() || 'txt').toLowerCase();
+  const previewBox = document.getElementById('previewContent');
+  const titleEl = document.getElementById('previewTitle');
+  const dl = document.getElementById('downloadLink');
+  titleEl.textContent = item.name;
+  dl.href = '/api/items/' + id + '/raw';
+  if (ext === 'pdf') previewBox.innerHTML = `<iframe src="/api/items/${id}/raw" style="width:100%;height:60vh;border:none;border-radius:8px;"></iframe>`;
+  else if (['png','jpg','jpeg','gif','webp','svg'].includes(ext)) previewBox.innerHTML = `<img src="/api/items/${id}/raw" style="max-width:100%;border-radius:8px;display:block;margin:0 auto;">`;
+  else if (TEXT_EXTS.includes(ext) || !item.content?.startsWith('BASE64:')) previewBox.innerHTML = `<pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;">${escapeHtml(item.content || '(empty)')}</pre>`;
+  else previewBox.innerHTML = `<p style="color:#64748b;text-align:center;padding:40px;">Binary file — download to view</p>`;
+  document.getElementById('previewModal').classList.add('active');
+}
+
+function escapeHtml(s) { const div = document.createElement('div'); div.textContent = s; return div.innerHTML; }
+
+// ============ FILE DETAILS MODAL ============
+async function showDetails(id) {
+  const item = await api('/api/items/' + id);
+  const perms = parsePerms(item.permissions);
+
+  document.getElementById('detailsName').textContent = item.name;
+  document.getElementById('detailsType').textContent = (item.name.split('.').pop() || 'txt').toUpperCase() + ' File';
+  document.getElementById('detailsSize').textContent = formatSize(item.size || 0);
+  document.getElementById('detailsCreated').textContent = new Date(item.created_at).toLocaleString();
+  document.getElementById('detailsModified').textContent = new Date(item.modified_at || item.created_at).toLocaleString();
+
+  // Parent folder name
+  if (item.parent_id) {
+    try {
+      const p = await api('/api/items/' + item.parent_id);
+      document.getElementById('detailsParent').textContent = p.name;
+    } catch (e) { document.getElementById('detailsParent').textContent = '—'; }
+  } else {
+    document.getElementById('detailsParent').textContent = 'Home';
+  }
+
+  // Permission badges
+  const badges = [
+    { key: 'r', label: 'Read', val: perms.r },
+    { key: 'w', label: 'Write', val: perms.w },
+    { key: 'x', label: 'Execute', val: perms.x }
+  ];
+  document.getElementById('detailsPerms').innerHTML = badges.map(b =>
+    `<span class="perm-badge ${b.val ? 'on' : 'off'}">${b.val ? '✓' : '✕'} ${b.label}</span>`
+  ).join('');
+
+  document.getElementById('detailsModal').classList.add('active');
+}
+
+// ============ EDIT FILE PAGE ============
+function openFileModal() {
+  editingId = null;
+  document.getElementById('fileModalTitle').textContent = 'New File';
+  document.getElementById('fileNameInput').value = '';
+  document.getElementById('fileContentInput').value = '';
+  document.getElementById('fileModal').classList.add('active');
+}
+
+async function editFile(id) {
+  const item = await api('/api/items/' + id);
+  const perms = parsePerms(item.permissions);
+  if (!perms.w) { showToast('⛔ Write permission denied'); return; }
+
+  // Show edit page, hide list
+  document.getElementById('filesListView').style.display = 'none';
+  document.getElementById('editFileView').style.display = 'block';
+
+  editingId = id;
+  document.getElementById('editFileName').value = item.name;
+  document.getElementById('editFileContent').value = item.content || '';
+  document.getElementById('editFileSize').textContent = 'Size: ' + formatSize(item.size || 0);
+  document.getElementById('editFileMeta').textContent = 'Last Modified: ' + new Date(item.modified_at || item.created_at).toLocaleString();
+}
+
+function cancelEdit() {
+  document.getElementById('editFileView').style.display = 'none';
+  document.getElementById('filesListView').style.display = 'block';
+  editingId = null;
+}
+
+function wrapText(before, after) {
+  const ta = document.getElementById('editFileContent');
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const sel = ta.value.substring(start, end);
+  ta.value = ta.value.substring(0, start) + before + sel + after + ta.value.substring(end);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = start + before.length + sel.length + after.length;
+}
+
+async function saveEditFile() {
+  const name = document.getElementById('editFileName').value.trim();
+  const content = document.getElementById('editFileContent').value;
+  if (!name) return showToast('⚠️ Name required');
+
+  await api('/api/items/' + editingId, {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ name, content })
+  });
+
+  showToast('✅ Changes saved');
+  cancelEdit();
+  loadFiles();
+  refreshStorage();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+async function saveFile() {
+  const name = document.getElementById('fileNameInput').value.trim();
+  const content = document.getElementById('fileContentInput').value;
+  if (!name) return showToast('⚠️ Name required');
+
+  if (editingId) {
+    await api('/api/items/' + editingId, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ name, content }) });
+    showToast('✅ File updated');
+  } else {
+    await api('/api/items', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ name, content, type: 'file', parent_id: currentParent }) });
+    showToast('✅ File created');
+  }
+  closeModal('fileModal');
+  loadFiles();
+  refreshStorage();
+}
+
+function openFolderModal() { document.getElementById('folderNameInput').value = ''; document.getElementById('folderModal').classList.add('active'); }
+
+async function saveFolder() {
+  const name = document.getElementById('folderNameInput').value.trim();
+  if (!name) return showToast('⚠️ Name required');
+  await api('/api/items', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ name, type: 'folder', parent_id: currentParent }) });
+  closeModal('folderModal');
+  loadFiles();
+  showToast('✅ Folder created');
+}
+
+async function renameItem(id) {
+  const newName = prompt('New name:');
+  if (!newName || !newName.trim()) return;
+  await api('/api/items/' + id, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ name: newName.trim() }) });
+  loadFiles();
+  showToast('✅ Renamed');
+}
+
+async function deleteItem(id) {
+  if (!confirm('Move to Trash?')) return;
+  await api('/api/items/' + id, { method: 'DELETE' });
+  loadFiles();
+  refreshStorage();
+  showToast('🗑️ Moved to Trash');
+}
+
+function openPerms(id, name, permStr) {
+  permItemId = id;
+  permState = parsePerms(permStr);
+  document.getElementById('permFileName').textContent = name;
+  document.getElementById('permReadSwitch').classList.toggle('on', permState.r);
+  document.getElementById('permWriteSwitch').classList.toggle('on', permState.w);
+  document.getElementById('permExecSwitch').classList.toggle('on', permState.x);
+  document.getElementById('permModal').classList.add('active');
+}
+
+function toggleFilePerm(key) {
+  if (key === 'read') permState.r = !permState.r;
+  if (key === 'write') permState.w = !permState.w;
+  if (key === 'exec') permState.x = !permState.x;
+  document.getElementById('permReadSwitch').classList.toggle('on', permState.r);
+  document.getElementById('permWriteSwitch').classList.toggle('on', permState.w);
+  document.getElementById('permExecSwitch').classList.toggle('on', permState.x);
+}
+
+async function saveFilePermissions() {
+  if (!permItemId) return;
+  const permStr = permsToString(permState);
+  await api('/api/items/' + permItemId, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ permissions: permStr }) });
+  closeModal('permModal');
+  loadFiles();
+  showToast('✅ Permissions saved: ' + permStr);
+}
+
+function triggerUpload() { document.getElementById('uploadInput').click(); }
+
+async function handleUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('parent_id', currentParent ?? 'null');
+  try {
+    showToast('⏳ Uploading ' + file.name + '...');
+    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Upload failed');
+    showToast('✅ Uploaded: ' + file.name);
+    loadFiles();
+    refreshStorage();
+  } catch (e) { showToast('⚠️ ' + e.message); }
+  event.target.value = '';
+}
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('active'); });
+});
+
+document.getElementById('gridViewBtn').classList.toggle('active', viewMode === 'grid');
+document.getElementById('listViewBtn').classList.toggle('active', viewMode === 'list');
+document.getElementById('sortSelect').value = sortBy;
+
+loadFiles();
+</script>
+{% endblock %}
